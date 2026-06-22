@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Find Your Animal · Prisma Connections</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F4F6FC;
+    --paper-2:#FFFFFF;
+    --ink:#191B2E;
+    --ink-soft:#5A5E78;
+    --line:#E3E6F2;
+    --focus:#3F5BD9;
+    /* eight-band prism spectrum, one per animal */
+    --wolf:#3F5BD9;
+    --leopard:#7E5BD0;
+    --crow:#1F9E92;
+    --dolphin:#1FAFC4;
+    --fox:#EE8B3C;
+    --bear:#C28A36;
+    --redpanda:#D24B36;
+    --otter:#EC6B82;
+    --display:'Bricolage Grotesque', system-ui, sans-serif;
+    --body:'Hanken Grotesk', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:var(--body);
+    background:var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.45;
+    display:flex;flex-direction:column;min-height:100%;
+  }
+  .spectrum-bar{
+    height:6px;width:100%;
+    background:linear-gradient(90deg,var(--wolf),var(--leopard),var(--crow),var(--dolphin),var(--fox),var(--bear),var(--redpanda),var(--otter));
+    position:relative;flex:0 0 auto;
+  }
+  .spectrum-bar .mask{
+    position:absolute;top:0;right:0;height:100%;
+    background:var(--paper);
+    transition:width .5s cubic-bezier(.22,.61,.36,1);
+  }
+  @media (prefers-reduced-motion: reduce){ .spectrum-bar .mask{transition:none;} }
+
+  .wrap{flex:1 1 auto;display:flex;align-items:flex-start;justify-content:center;padding:32px 20px 64px;}
+  .card{
+    width:100%;max-width:620px;background:var(--paper-2);
+    border:1px solid var(--line);border-radius:22px;
+    padding:40px 38px;
+    box-shadow:0 18px 50px -28px rgba(25,27,46,.32);
+  }
+  .eyebrow{
+    font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-soft);font-weight:600;margin-bottom:14px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--wolf);}
+  h1{font-family:var(--display);font-weight:800;font-size:2.35rem;line-height:1.04;letter-spacing:-.02em;}
+  h2{font-family:var(--display);font-weight:700;font-size:1.55rem;line-height:1.12;letter-spacing:-.015em;margin-bottom:6px;}
+  p.lede{color:var(--ink-soft);font-size:1.05rem;margin-top:14px;}
+  .step-count{font-size:.8rem;color:var(--ink-soft);font-weight:600;margin-bottom:20px;}
+
+  /* prism hero */
+  .prism{margin:8px 0 26px;}
+  .prism svg{width:100%;height:auto;display:block;}
+
+  label.field{display:block;margin-bottom:18px;}
+  label.field > span.lab{display:block;font-weight:600;font-size:.92rem;margin-bottom:7px;}
+  input[type=text], input[type=email], select{
+    width:100%;font-family:var(--body);font-size:1rem;color:var(--ink);
+    padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;
+  }
+  input:focus, select:focus{outline:3px solid color-mix(in srgb,var(--focus) 30%, transparent);border-color:var(--focus);}
+
+  .choices{display:flex;flex-direction:column;gap:14px;margin-top:26px;}
+  .choice{
+    text-align:left;font-family:var(--body);font-size:1.08rem;font-weight:500;color:var(--ink);
+    background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:20px 20px;cursor:pointer;
+    transition:border-color .15s, background .15s, transform .08s;
+    display:flex;align-items:center;gap:14px;
+  }
+  .choice:hover{border-color:var(--focus);background:#FAFBFF;}
+  .choice:active{transform:scale(.99);}
+  .choice:focus-visible{outline:3px solid color-mix(in srgb,var(--focus) 35%, transparent);}
+  .choice .pip{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);}
+  .choice:hover .pip{border-color:var(--focus);}
+
+  .q-stem{font-family:var(--display);font-weight:700;font-size:1.5rem;line-height:1.18;letter-spacing:-.01em;}
+
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;}
+  .chip{
+    font-family:var(--body);font-size:.95rem;font-weight:500;padding:10px 15px;border-radius:999px;
+    border:1.5px solid var(--line);background:#fff;cursor:pointer;color:var(--ink);transition:all .12s;
+  }
+  .chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .chip:focus-visible{outline:3px solid color-mix(in srgb,var(--focus) 35%, transparent);}
+
+  .seg{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
+  .seg button{
+    font-family:var(--body);font-size:1rem;font-weight:500;text-align:left;
+    padding:14px 16px;border-radius:12px;border:1.5px solid var(--line);background:#fff;cursor:pointer;color:var(--ink);
+  }
+  .seg button[aria-pressed="true"]{border-color:var(--focus);background:#F4F6FF;font-weight:600;}
+  .seg button:focus-visible{outline:3px solid color-mix(in srgb,var(--focus) 35%, transparent);}
+
+  .nav{display:flex;justify-content:space-between;align-items:center;margin-top:30px;gap:12px;}
+  .btn{
+    font-family:var(--body);font-weight:600;font-size:1rem;padding:13px 26px;border-radius:999px;border:none;cursor:pointer;
+  }
+  .btn-primary{background:var(--ink);color:#fff;}
+  .btn-primary:hover{background:#000;}
+  .btn-primary:disabled{opacity:.4;cursor:not-allowed;}
+  .btn-ghost{background:transparent;color:var(--ink-soft);border:none;padding:13px 8px;}
+  .btn-ghost:hover{color:var(--ink);}
+  .btn:focus-visible{outline:3px solid color-mix(in srgb,var(--focus) 35%, transparent);}
+  .hint{font-size:.82rem;color:var(--ink-soft);margin-top:6px;}
+
+  /* reveal */
+  .reveal{text-align:center;}
+  .badge{
+    width:128px;height:128px;border-radius:50%;margin:6px auto 22px;display:flex;align-items:center;justify-content:center;
+    font-size:64px;box-shadow:0 16px 40px -16px var(--accent);background:
+      radial-gradient(circle at 30% 30%, color-mix(in srgb,var(--accent) 22%, #fff), color-mix(in srgb,var(--accent) 55%, #fff));
+    border:3px solid color-mix(in srgb,var(--accent) 60%, #fff);
+    animation:pop .6s cubic-bezier(.22,1.2,.36,1);
+  }
+  @keyframes pop{from{transform:scale(.6);opacity:0;}to{transform:scale(1);opacity:1;}}
+  @media (prefers-reduced-motion: reduce){ .badge{animation:none;} }
+  .reveal .you-are{font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);font-weight:600;}
+  .reveal h1{margin:6px 0 4px;color:var(--accent);}
+  .reveal .func{font-size:.95rem;color:var(--ink-soft);font-weight:600;margin-bottom:18px;}
+  .reveal .desc{font-size:1.08rem;color:var(--ink);max-width:46ch;margin:0 auto;}
+  .power-tag{
+    display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:9px 16px;border-radius:999px;
+    background:color-mix(in srgb,var(--accent) 12%, #fff);color:color-mix(in srgb,var(--accent) 78%, #000);
+    font-weight:600;font-size:.92rem;border:1.5px solid color-mix(in srgb,var(--accent) 30%, #fff);
+  }
+  .opp{margin-top:18px;font-size:.92rem;color:var(--ink-soft);}
+  .done-note{margin-top:26px;padding:16px;border-radius:14px;background:#F4F6FF;color:var(--ink-soft);font-size:.92rem;}
+  .err{color:var(--redpanda);font-size:.88rem;margin-top:10px;font-weight:600;}
+  .vis-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+</style>
+</head>
+<body>
+  <div class="spectrum-bar" aria-hidden="true"><div class="mask" id="mask" style="width:100%"></div></div>
+  <main class="wrap">
+    <section class="card" id="card" role="region" aria-live="polite"></section>
+  </main>
+
+<script>
+/* ============================================================
+   CONFIG — paste your deployed Apps Script Web App URL here.
+   Leave blank to run as a preview (it will show the result
+   without saving anywhere). I'll give you this URL during setup.
+   ============================================================ */
+const CONFIG = { ENDPOINT_URL: "" };
+
+/* ---------- Animals (emoji are placeholders for real art) ---------- */
+const ANIMALS = {
+  Dolphin:   {emoji:"🐬", v:"--dolphin", fn:"Outgoing · Hands-On Doer", power:"Communication & Collaboration", opp:"Snow Leopard",
+    desc:"You live in the now and learn by doing. Playful, quick, and up for almost anything, you turn ordinary moments into adventures and bring the energy wherever you go."},
+  Fox:       {emoji:"🦊", v:"--fox", fn:"Outgoing · Idea Explorer", power:"Innovator's Mindset", opp:"Bear",
+    desc:"Your mind runs on “what if?” You spot possibilities everywhere, love starting new things, and connect ideas nobody else thought to put together."},
+  Otter:     {emoji:"🦦", v:"--otter", fn:"Outgoing · Group Connector", power:"Communication & Collaboration", opp:"Crow",
+    desc:"You're the one who keeps everyone together — warm, tuned-in, and quick to notice when someone's left out. Friendship is your superpower."},
+  Wolf:      {emoji:"🐺", v:"--wolf", fn:"Outgoing · Goal-Getter", power:"Initiative & Follow Through", opp:"Red Panda",
+    desc:"You see the goal and the path to it. Organized, decisive, and dependable, you rally the group and actually get things finished."},
+  Bear:      {emoji:"🐻", v:"--bear", fn:"Reflective · Steady Builder", power:"Initiative & Follow Through", opp:"Fox",
+    desc:"Steady, prepared, and true to your word. People count on you because you remember what matters and do things carefully and well."},
+  "Snow Leopard":{emoji:"🐆", v:"--leopard", fn:"Reflective · Quiet Visionary", power:"Applied Curiosity", opp:"Dolphin",
+    desc:"Quiet on the outside, a whole world within. You sense where things are heading and see the deeper pattern long before others do."},
+  "Red Panda":{emoji:"🐼", v:"--redpanda", fn:"Reflective · True Heart", power:"Innovator's Mindset", opp:"Wolf",
+    desc:"Gentle, genuine, and guided by a strong inner compass. You feel things deeply and stay true to who you are, even when no one's watching."},
+  Crow:      {emoji:"🐦‍⬛", v:"--crow", fn:"Reflective · Clever Thinker", power:"Applied Curiosity", opp:"Otter",
+    desc:"Endlessly curious about how things work. Clever and resourceful, you'd rather figure it out yourself — and you usually do."}
+};
+
+/* type (4 letters) -> animal (dominant function) */
+const TYPE_MAP = {
+  ISTJ:"Bear", ISFJ:"Bear", INFJ:"Snow Leopard", INTJ:"Snow Leopard",
+  ISTP:"Crow", INTP:"Crow", ISFP:"Red Panda", INFP:"Red Panda",
+  ESTP:"Dolphin", ESFP:"Dolphin", ENFP:"Fox", ENTP:"Fox",
+  ESTJ:"Wolf", ENTJ:"Wolf", ESFJ:"Otter", ENFJ:"Otter"
+};
+
+/* ---------- Questions: 7 per axis, two wordings (younger = LS/MS, older = HS) ---------- */
+/* each: axis, options [{poleLetter, younger, older}] */
+const Q = [
+  // ENERGY  E / I
+  {axis:"EI", a:["E","After a party with lots of people, you feel pumped and ready for more.","After a big social event, you feel energized and up for the after-party."],
+              b:["I","After a party with lots of people, you feel worn out and ready for quiet.","After a big social event, you feel drained and craving downtime."]},
+  {axis:"EI", a:["E","You'd rather hang out in a big group where something's always happening.","You'd rather spend time in a lively group."],
+              b:["I","You'd rather hang out with one or two close friends.","You'd rather spend time with a couple of close friends."]},
+  {axis:"EI", a:["E","When you have great news, you want to tell everyone right away.","Big news hits and you broadcast it immediately."],
+              b:["I","When you have great news, you sit with it yourself first, then share.","Big news hits and you process it privately first."]},
+  {axis:"EI", a:["E","To recharge after a long day, you find someone to talk or play with.","You recharge by being around people."],
+              b:["I","To recharge after a long day, you spend time on your own.","You recharge by getting time alone."]},
+  {axis:"EI", a:["E","In class you usually raise your hand and think out loud.","You do your best thinking out loud, bouncing ideas off people."],
+              b:["I","In class you usually work it out in your head first.","You do your best thinking alone, before sharing."]},
+  {axis:"EI", a:["E","On a project, you'd rather team up with others.","On a project, you'd rather collaborate closely with a team."],
+              b:["I","On a project, you'd rather do your part on your own.","On a project, you'd rather own a piece independently."]},
+  {axis:"EI", a:["E","A perfect Friday night is out doing something with friends.","Your ideal Friday night is out with friends."],
+              b:["I","A perfect Friday night is cozy at home with a book, game, or show.","Your ideal Friday night is a low-key night to yourself."]},
+  // INFORMATION  S / N
+  {axis:"SN", a:["S","You're more interested in what's real and happening right now.","You're drawn more to concrete, practical realities."],
+              b:["N","You're more interested in what could be possible, and “what ifs.”","You're drawn more to theories and possibilities."]},
+  {axis:"SN", a:["S","When you learn something new, you like clear steps and real examples.","Learning something new, you want concrete steps and examples."],
+              b:["N","When you learn something new, you like the big idea and how it connects.","Learning something new, you want the overarching concept."]},
+  {axis:"SN", a:["S","You'd rather a teacher show you exactly how.","You'd rather a class give you clear methods."],
+              b:["N","You'd rather a teacher let you find your own way.","You'd rather a class hand you an open problem to crack."]},
+  {axis:"SN", a:["S","You tend to notice the little details around you.","You naturally pick up on specific details."],
+              b:["N","You tend to notice patterns and how things fit together.","You naturally pick up on patterns and connections."]},
+  {axis:"SN", a:["S","Your daydreams are usually about things you did or will do soon.","Your mind wanders to real, near-term plans."],
+              b:["N","Your daydreams are usually about wild imaginary worlds and ideas.","Your mind wanders to abstract ideas and what-ifs."]},
+  {axis:"SN", a:["S","You trust something more when you can see, touch, or test it.","You trust something more when it's been tested in practice."],
+              b:["N","You trust something more when it makes sense as an idea.","You trust something more when it's logically sound in theory."]},
+  {axis:"SN", a:["S","You'd rather read about real people and true stories.","You'd rather read nonfiction and real accounts."],
+              b:["N","You'd rather read about made-up worlds and possibilities.","You'd rather read speculative or idea-driven writing."]},
+  // DECISIONS  T / F
+  {axis:"TF", a:["T","When a friend has a problem, you first help them find a solution.","A friend brings a problem; you first help them solve it."],
+              b:["F","When a friend has a problem, you first make sure they feel heard.","A friend brings a problem; you first make sure they feel heard."]},
+  {axis:"TF", a:["T","The worse thing to be called is unfair.","Worse to be called: unfair."],
+              b:["F","The worse thing to be called is unkind.","Worse to be called: unkind."]},
+  {axis:"TF", a:["T","When deciding something, you trust logic and facts.","On a tough call, you lean on objective logic."],
+              b:["F","When deciding something, you trust how people will feel.","On a tough call, you lean on the human impact."]},
+  {axis:"TF", a:["T","In a group project, it matters more that the work is done right.","In a team, you weight getting it right more."],
+              b:["F","In a group project, it matters more that everyone gets along.","In a team, you weight group harmony more."]},
+  {axis:"TF", a:["T","If a rule seems off, you care most about whether it makes sense.","When a rule seems off, you focus on whether it's logical."],
+              b:["F","If a rule seems off, you care most about who it might hurt.","When a rule seems off, you focus on who it affects."]},
+  {axis:"TF", a:["T","Giving feedback to a friend, you tell them straight so they can improve.","Giving feedback, you tend to be direct and honest."],
+              b:["F","Giving feedback to a friend, you soften it so you don't hurt their feelings.","Giving feedback, you tend to be gentle and tactful."]},
+  {axis:"TF", a:["T","A good leader most needs to be fair and consistent.","A great leader is above all fair and principled."],
+              b:["F","A good leader most needs to be caring and understanding.","A great leader is above all empathetic."]},
+  // APPROACH  J / P
+  {axis:"JP", a:["J","Your weekend feels best when you know the plan ahead.","Your week feels best when it's mapped out in advance."],
+              b:["P","Your weekend feels best when you can go with the flow.","Your week feels best when it's open and flexible."]},
+  {axis:"JP", a:["J","You usually do homework right away so it's done.","With deadlines, you finish well ahead."],
+              b:["P","You usually do homework closer to when it's due.","With deadlines, you hit your stride near the wire."]},
+  {axis:"JP", a:["J","Your space is more often tidy and organized.","Your space tends to be organized."],
+              b:["P","Your space is more often a creative kind of mess.","Your space tends to be comfortably chaotic."]},
+  {axis:"JP", a:["J","On a trip, you'd rather follow a schedule of fun things.","Traveling, you prefer to plan an itinerary."],
+              b:["P","On a trip, you'd rather see where the day takes you.","Traveling, you prefer to improvise as you go."]},
+  {axis:"JP", a:["J","A to-do list makes you feel calm and in control.","A to-do list makes you feel calm and in control."],
+              b:["P","A to-do list makes you feel a little boxed in.","A to-do list makes you feel a little boxed in."]},
+  {axis:"JP", a:["J","Plans changing at the last minute throws you off.","A last-minute change of plans feels disruptive."],
+              b:["P","Plans changing at the last minute is totally fine, maybe even exciting.","A last-minute change of plans feels fine, even fun."]},
+  {axis:"JP", a:["J","You'd rather finish one thing fully before starting the next.","You'd rather finish one task before the next."],
+              b:["P","You'd rather have a few things going at once.","You'd rather juggle several at once."]}
+];
+
+const INTERESTS = ["Gaming","Books","Movies","Anime","Theater","Coding","Music","Crafts","Travel","Sports","Art/Drawing","Cooking/Baking","Animals & Pets","Board games/D&D"];
+const COHORTS = ["Aurora","Cascade","Harbor","Meadow","Summit","Wildwood"];
+const TIMEZONES = [
+  ["-10","Hawaii (UTC−10)"],["-8","Pacific (UTC−8)"],["-7","Mountain (UTC−7)"],["-6","Central (UTC−6)"],
+  ["-5","Eastern (UTC−5)"],["-4","Atlantic / Caracas (UTC−4)"],["-3","Argentina / Brazil east (UTC−3)"],
+  ["0","UK / Portugal (UTC+0)"],["1","Central Europe (UTC+1)"],["2","Eastern Europe (UTC+2)"],
+  ["3","Moscow / East Africa (UTC+3)"],["4","Gulf (UTC+4)"],["5.5","India (UTC+5:30)"],
+  ["7","Bangkok / Jakarta (UTC+7)"],["8","China / Singapore (UTC+8)"],["9","Japan / Korea (UTC+9)"],
+  ["10","Sydney (UTC+10)"],["12","New Zealand (UTC+12)"]
+];
+
+/* ---------- State ---------- */
+const state = {
+  step:0,
+  basics:{firstName:"",email:"",band:"",cohort:"",tz:""},
+  answers:Array(Q.length).fill(null), // each "E"/"I" etc.
+  qIndex:0,
+  interests:new Set(),
+  otherInterest:"",
+  prefs:{crossAge:"", willMentor:"", wantMentor:""},
+  result:null
+};
+
+const card = document.getElementById('card');
+const mask = document.getElementById('mask');
+
+/* total "steps" for the progress spectrum: welcome, basics, 28 q's, interests, prefs, reveal */
+function progress(){
+  const totalQ = Q.length;
+  let done = 0, total = totalQ + 3; // basics + questions + interests + prefs
+  if(state.step==='basics') done = 0;
+  else if(state.step==='quiz') done = 1 + state.qIndex;
+  else if(state.step==='interests') done = 1 + totalQ;
+  else if(state.step==='prefs') done = 2 + totalQ;
+  else if(state.step==='reveal') done = total;
+  const pct = state.step==='welcome' ? 0 : Math.round((done/total)*100);
+  mask.style.width = (100-pct)+"%";
+}
+
+function el(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstChild; }
+
+/* ---------- Renderers ---------- */
+function render(){
+  card.innerHTML="";
+  ({welcome:renderWelcome, basics:renderBasics, quiz:renderQuiz, interests:renderInterests, prefs:renderPrefs, reveal:renderReveal})[state.step]();
+  progress();
+  card.querySelector('input,select,button,[tabindex]')?.focus();
+}
+
+function renderWelcome(){
+  card.append(el(`<div>
+    <div class="eyebrow"><span class="dot"></span> Prisma Connections</div>
+    <div class="prism">${prismSVG()}</div>
+    <h1>One light, eight colors.</h1>
+    <p class="lede">Answer a few quick questions and discover which of eight animals matches the way you think and connect — then we'll help you find people you'll click with.</p>
+    <div class="nav"><span></span><button class="btn btn-primary" id="go">Start →</button></div>
+  </div>`));
+  card.querySelector('#go').onclick=()=>{ state.step='basics'; render(); };
+}
+
+function renderBasics(){
+  const b=state.basics;
+  const node=el(`<div>
+    <div class="step-count">First, the basics</div>
+    <h2>Tell us about you</h2>
+    <p class="lede" style="margin-bottom:24px">Your name and email stay with your coaches — only your first name is ever shown to other learners.</p>
+    <label class="field"><span class="lab">First name</span><input type="text" id="fn" value="${b.firstName}" autocomplete="given-name"></label>
+    <label class="field"><span class="lab">Email</span><input type="email" id="em" value="${b.email}" autocomplete="email"></label>
+    <label class="field"><span class="lab">Which school are you in?</span>
+      <select id="bd">
+        <option value="">Choose one…</option>
+        <option value="LS" ${b.band==='LS'?'selected':''}>Lower School (4–5)</option>
+        <option value="MS" ${b.band==='MS'?'selected':''}>Middle School (6–8)</option>
+        <option value="HS" ${b.band==='HS'?'selected':''}>High School (9–12)</option>
+      </select></label>
+    <label class="field"><span class="lab">Cohort</span>
+      <select id="ch"><option value="">Choose one…</option>${COHORTS.map(c=>`<option ${b.cohort===c?'selected':''}>${c}</option>`).join('')}</select>
+      <span class="hint">Placeholder names — swap for your real cohorts later.</span></label>
+    <label class="field"><span class="lab">Your time zone</span>
+      <select id="tz"><option value="">Choose one…</option>${TIMEZONES.map(([v,l])=>`<option value="${v}" ${b.tz===v?'selected':''}>${l}</option>`).join('')}</select></label>
+    <div class="err" id="err" hidden></div>
+    <div class="nav"><button class="btn btn-ghost" id="back">← Back</button><button class="btn btn-primary" id="next">Next →</button></div>
+  </div>`);
+  card.append(node);
+  node.querySelector('#back').onclick=()=>{ state.step='welcome'; render(); };
+  node.querySelector('#next').onclick=()=>{
+    b.firstName=node.querySelector('#fn').value.trim();
+    b.email=node.querySelector('#em').value.trim();
+    b.band=node.querySelector('#bd').value; b.cohort=node.querySelector('#ch').value; b.tz=node.querySelector('#tz').value;
+    const err=node.querySelector('#err');
+    if(!b.firstName||!b.email||!b.band||!b.cohort||!b.tz){ err.textContent="Please fill in every field to continue."; err.hidden=false; return; }
+    if(!/^\S+@\S+\.\S+$/.test(b.email)){ err.textContent="That email doesn't look quite right — mind checking it?"; err.hidden=false; return; }
+    state.step='quiz'; state.qIndex=0; render();
+  };
+}
+
+function renderQuiz(){
+  const i=state.qIndex, q=Q[i];
+  const older = state.basics.band==='HS';
+  const idx = older?2:1;
+  const aText=q.a[idx], bText=q.b[idx];
+  const node=el(`<div>
+    <div class="step-count">Question ${i+1} of ${Q.length}</div>
+    <div class="q-stem">Which sounds more like you?</div>
+    <div class="choices">
+      <button class="choice" id="opta"><span class="pip"></span><span>${aText}</span></button>
+      <button class="choice" id="optb"><span class="pip"></span><span>${bText}</span></button>
+    </div>
+    <div class="nav"><button class="btn btn-ghost" id="back">← Back</button><span class="hint">No right answers — just go with your gut.</span></div>
+  </div>`);
+  card.append(node);
+  const pick=(pole)=>{ state.answers[i]=pole; if(i+1<Q.length){ state.qIndex++; render(); } else { state.step='interests'; render(); } };
+  node.querySelector('#opta').onclick=()=>pick(q.a[0]);
+  node.querySelector('#optb').onclick=()=>pick(q.b[0]);
+  node.querySelector('#back').onclick=()=>{ if(i===0){ state.step='basics'; } else { state.qIndex--; } render(); };
+}
+
+function renderInterests(){
+  const node=el(`<div>
+    <div class="step-count">Almost there</div>
+    <h2>What are you into?</h2>
+    <p class="lede" style="margin-bottom:18px">Pick as many as you like — this helps us find people who share your stuff.</p>
+    <div class="chips" id="chips">
+      ${INTERESTS.map(t=>`<button class="chip" data-t="${t}" aria-pressed="${state.interests.has(t)}">${t}</button>`).join('')}
+    </div>
+    <label class="field" style="margin-top:18px"><span class="lab">Something else? Type it in</span>
+      <input type="text" id="other" value="${state.otherInterest}" placeholder="e.g. skateboarding, K-pop, robotics"></label>
+    <div class="nav"><button class="btn btn-ghost" id="back">← Back</button><button class="btn btn-primary" id="next">Next →</button></div>
+  </div>`);
+  card.append(node);
+  node.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+    const t=c.dataset.t;
+    if(state.interests.has(t)){state.interests.delete(t);c.setAttribute('aria-pressed','false');}
+    else{state.interests.add(t);c.setAttribute('aria-pressed','true');}
+  });
+  node.querySelector('#back').onclick=()=>{ state.step='quiz'; state.qIndex=Q.length-1; render(); };
+  node.querySelector('#next').onclick=()=>{ state.otherInterest=node.querySelector('#other').value.trim(); state.step='prefs'; render(); };
+}
+
+function segGroup(name, label, options, current){
+  return `<div class="field"><span class="lab">${label}</span><div class="seg" data-name="${name}">
+    ${options.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${current===v}">${t}</button>`).join('')}
+  </div></div>`;
+}
+
+function renderPrefs(){
+  const p=state.prefs;
+  const node=el(`<div>
+    <div class="step-count">Last bit</div>
+    <h2>Connecting with others</h2>
+    <p class="lede" style="margin-bottom:20px">A few questions so coaches can suggest good matches.</p>
+    ${segGroup('crossAge','Who would you like to connect with?',[["younger","Learners younger than me"],["same","Learners around my age"],["older","Learners older than me"],["any","No preference"]],p.crossAge)}
+    ${segGroup('willMentor','Would you like to mentor someone younger?',[["yes","Yes, I'd be up for that"],["no","Not right now"]],p.willMentor)}
+    ${segGroup('wantMentor','Would you like to have a mentor?',[["yes","Yes, I'd love one"],["no","Not right now"]],p.wantMentor)}
+    <div class="err" id="err" hidden></div>
+    <div class="nav"><button class="btn btn-ghost" id="back">← Back</button><button class="btn btn-primary" id="finish">See my animal ✦</button></div>
+  </div>`);
+  card.append(node);
+  node.querySelectorAll('.seg').forEach(seg=>{
+    seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+      state.prefs[seg.dataset.name]=b.dataset.v;
+      seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));
+      b.setAttribute('aria-pressed','true');
+    });
+  });
+  node.querySelector('#back').onclick=()=>{ state.step='interests'; render(); };
+  node.querySelector('#finish').onclick=()=>{
+    const err=node.querySelector('#err');
+    if(!p.crossAge||!p.willMentor||!p.wantMentor){ err.textContent="Please answer all three so we can match you well."; err.hidden=false; return; }
+    state.result=computeResult(); state.step='reveal'; render(); submit();
+  };
+}
+
+function computeResult(){
+  const tally={E:0,I:0,S:0,N:0,T:0,F:0,J:0,P:0};
+  state.answers.forEach(p=>{ if(p) tally[p]++; });
+  const type = (tally.E>=tally.I?'E':'I')+(tally.S>=tally.N?'S':'N')+(tally.T>=tally.F?'T':'F')+(tally.J>=tally.P?'J':'P');
+  return {type, animal:TYPE_MAP[type], scores:tally};
+}
+
+function renderReveal(){
+  const {animal}=state.result; const A=ANIMALS[animal];
+  const node=el(`<div class="reveal" style="--accent:var(${A.v})">
+    <div class="badge">${A.emoji}</div>
+    <div class="you-are">You are the</div>
+    <h1>${animal}</h1>
+    <div class="func">${A.fn}</div>
+    <p class="desc">${A.desc}</p>
+    <div class="power-tag">✦ Your Prisma Power shines as ${A.power}</div>
+    <div class="opp">Your balancing opposite is the <strong>${A.opp}</strong> — someone who stretches you in the best way.</div>
+    <div class="done-note" id="note">Saving your result…</div>
+  </div>`);
+  card.append(node);
+}
+
+/* ---------- Submit (POST to Apps Script) ---------- */
+function buildPayload(){
+  const tzLabel=(TIMEZONES.find(t=>t[0]===state.basics.tz)||["",""])[1];
+  return {
+    firstName:state.basics.firstName, email:state.basics.email,
+    band:state.basics.band, cohort:state.basics.cohort,
+    timezoneOffset:state.basics.tz, timezoneLabel:tzLabel,
+    type:state.result.type, animal:state.result.animal, axisScores:state.result.scores,
+    interests:[...state.interests].concat(state.otherInterest?["Other: "+state.otherInterest]:[]),
+    crossAge:state.prefs.crossAge, willMentor:state.prefs.willMentor==='yes', wantMentor:state.prefs.wantMentor==='yes',
+    submittedAt:new Date().toISOString()
+  };
+}
+async function submit(){
+  const note=()=>document.getElementById('note');
+  const payload=buildPayload();
+  if(!CONFIG.ENDPOINT_URL){
+    if(note()) note().innerHTML="✓ Preview mode — your result isn't saved anywhere yet. Once the Google setup is done, this will quietly save to your coaches' sheet.";
+    return;
+  }
+  try{
+    await fetch(CONFIG.ENDPOINT_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)});
+    if(note()) note().innerHTML="✓ All set! Your coaches will help you find your matches soon.";
+  }catch(e){
+    if(note()) note().innerHTML="We couldn't save your result just now — please let your coach know.";
+  }
+}
+
+/* ---------- Prism hero SVG ---------- */
+function prismSVG(){
+  return `<svg viewBox="0 0 600 200" role="img" aria-label="A beam of white light refracting through a prism into eight colors">
+    <line x1="0" y1="100" x2="232" y2="100" stroke="#C9CEE6" stroke-width="6" stroke-linecap="round"/>
+    <polygon points="250,52 320,148 180,148" fill="#fff" stroke="#C9CEE6" stroke-width="2"/>
+    ${[
+      ['--wolf',70],['--leopard',79],['--crow',88],['--dolphin',97],['--fox',106],['--bear',115],['--redpanda',124],['--otter',133]
+    ].map(([v,y])=>`<line x1="300" y1="118" x2="600" y2="${y}" stroke="var(${v})" stroke-width="5" stroke-linecap="round" opacity="0.92"/>`).join('')}
+  </svg>`;
+}
+
+/* keyboard: Enter advances primary */
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'){ const p=card.querySelector('.btn-primary'); if(p && document.activeElement.tagName!=='BUTTON'){ p.click(); } } });
+
+state.step='welcome';
+render();
+</script>
+</body>
+</html>
